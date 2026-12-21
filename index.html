@@ -1,0 +1,128 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GPS Meter</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#080c12;color:white;font-family:Arial;padding:16px}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
+.logo{font-size:22px;font-weight:bold;letter-spacing:2px}
+.logo span{color:#d9ff35}
+.status{font-size:11px;color:#d9ff35;background:#202b19;padding:9px;border-radius:7px}
+.card{background:#121a24;border:1px solid #263442;border-radius:12px;padding:18px;margin-bottom:12px}
+.label{font-size:11px;color:#91a0b1;letter-spacing:2px}
+.speed{text-align:center;padding:25px 0}
+.number{font-size:88px;font-weight:bold;color:#d9ff35;letter-spacing:-4px}
+.unit{color:#9aa6b5}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.value{font-size:27px;font-weight:bold;margin-top:10px}
+button{width:100%;padding:16px;border:0;border-radius:9px;font-weight:bold;font-size:15px;margin-top:8px}
+.start{background:#d9ff35;color:#10150a}
+.stop{background:#293645;color:white}
+.note{font-size:11px;color:#91a0b1;text-align:center;line-height:1.6;margin-top:18px}
+</style>
+</head>
+<body>
+<header>
+<div>
+<div class="logo">GPS<span>METER</span></div>
+<div class="label">GPS PERFORMANCE DISPLAY</div>
+</div>
+<div class="status" id="status">GPS OFF</div>
+</header>
+
+<div class="card speed">
+<div class="label">CURRENT SPEED</div>
+<div class="number" id="speed">0.0</div>
+<div class="unit">KM/H</div>
+</div>
+
+<div class="grid">
+<div class="card">
+<div class="label">GPS ACCURACY</div>
+<div class="value" id="accuracy">-- m</div>
+</div>
+<div class="card">
+<div class="label">ALTITUDE</div>
+<div class="value" id="altitude">-- m</div>
+</div>
+<div class="card">
+<div class="label">LATITUDE</div>
+<div class="value" style="font-size:15px" id="lat">--</div>
+</div>
+<div class="card">
+<div class="label">LONGITUDE</div>
+<div class="value" style="font-size:15px" id="lon">--</div>
+</div>
+</div>
+
+<button class="start" id="start">CONNECT GPS</button>
+<button class="stop" id="stop" disabled>STOP GPS</button>
+
+<div class="note" id="message">
+Aktifkan lokasi HP dan izinkan akses GPS melalui Chrome.
+<br><br>
+Gunakan pengukuran hanya dalam kondisi aman.
+</div>
+
+<script>
+let watch=null;
+
+const $=id=>document.getElementById(id);
+
+$('start').onclick=()=>{
+if(!navigator.geolocation){
+$('message').textContent='Browser tidak mendukung GPS.';
+return;
+}
+
+if(!window.isSecureContext){
+$('message').textContent='Buka aplikasi melalui HTTPS.';
+return;
+}
+
+$('status').textContent='SEARCHING GPS';
+$('start').disabled=true;
+
+watch=navigator.geolocation.watchPosition(
+p=>{
+const c=p.coords;
+const speed=c.speed===null?0:c.speed*3.6;
+
+$('speed').textContent=speed.toFixed(1);
+$('accuracy').textContent=Math.round(c.accuracy)+' m';
+$('altitude').textContent=c.altitude===null?'-- m':Math.round(c.altitude)+' m';
+$('lat').textContent=c.latitude.toFixed(6);
+$('lon').textContent=c.longitude.toFixed(6);
+
+$('status').textContent='GPS CONNECTED';
+$('message').textContent='GPS aktif. Akurasi bergantung pada sinyal dan perangkat.';
+$('stop').disabled=false;
+},
+e=>{
+$('status').textContent='GPS ERROR';
+$('message').textContent=e.message;
+$('start').disabled=false;
+},
+{
+enableHighAccuracy:true,
+maximumAge:0,
+timeout:20000
+}
+);
+};
+
+$('stop').onclick=()=>{
+if(watch!==null)navigator.geolocation.clearWatch(watch);
+watch=null;
+$('status').textContent='GPS OFF';
+$('start').disabled=false;
+$('stop').disabled=true;
+$('message').textContent='GPS dihentikan.';
+};
+</script>
+</body>
+</html>
